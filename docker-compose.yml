@@ -1,0 +1,36 @@
+services:
+  warehouse:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: cricket
+      POSTGRES_PASSWORD: cricket   # local development only
+      POSTGRES_DB: cricket
+    ports: ["5433:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cricket"]
+      interval: 5s
+      retries: 10
+
+  airflow:
+    image: apache/airflow:3.1.0
+    command: standalone
+    user: "${AIRFLOW_UID:-50000}:0"
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    environment:
+      CRICKET_API_KEY: ${CRICKET_API_KEY}
+      WAREHOUSE_DSN: postgresql://cricket:cricket@warehouse:5432/cricket
+      RAW_DIR: /opt/airflow/data/raw
+      PYTHONPATH: /opt/airflow
+    ports: ["8080:8080"]
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./etl:/opt/airflow/etl
+      - ./data:/opt/airflow/data
+
+volumes:
+  pgdata:
