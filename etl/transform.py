@@ -29,8 +29,9 @@ def transform(payload: dict) -> tuple[list[dict], list[dict]]:
                           if "," not in (s.get("inning") or "")]
                 waiting = [t for t in teams
                            if not any(o.startswith(t.lower() + " inning") for o in others)]
-                if len(waiting) == 1:
-                    label = f"{waiting[0].lower()} inning {label.split()[-1]}"
+                last = label.split()[-1]
+                if len(waiting) == 1 and last.isdigit():
+                    label = f"{waiting[0].lower()} inning {last}"
             scores[(match_id, label)] = {
                 "match_id": match_id,
                 "inning": label,
@@ -50,10 +51,15 @@ def check_quality(matches: list[dict], scores: list[dict]) -> None:
             raise ValueError(f"Negative runs in match {row['match_id']}")
         if row["wickets"] is not None and not 0 <= row["wickets"] <= 10:
             raise ValueError(f"Bad wicket count in match {row['match_id']}")
+        overs = row["overs"]
+        if overs is not None:
+            balls = round((overs - int(overs)) * 10)
+            if overs < 0 or balls >= 6:
+                raise ValueError(f"Invalid overs in match {row['match_id']}")
 
 
 def transform_file(path: str) -> tuple[list[dict], list[dict]]:
-    with open(path) as file:
+    with open(path, encoding="utf-8") as file:
         matches, scores = transform(json.load(file))
     check_quality(matches, scores)
     return matches, scores
