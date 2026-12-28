@@ -1,7 +1,7 @@
 -- Highest innings totals in each format
 SELECT * FROM (
     SELECT m.match_type, m.name, i.inning, i.runs,
-           RANK() OVER (PARTITION BY m.match_type ORDER BY i.runs DESC) AS position
+           RANK() OVER (PARTITION BY m.match_type ORDER BY i.runs DESC NULLS LAST) AS position
     FROM innings i JOIN matches m USING (match_id)
 ) ranked
 WHERE position <= 5;
