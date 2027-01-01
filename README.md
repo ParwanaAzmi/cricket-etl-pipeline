@@ -1,5 +1,7 @@
 # Cricket ETL pipeline
 
+[![CI](https://github.com/ParwanaAzmi/cricket-etl-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ParwanaAzmi/cricket-etl-pipeline/actions/workflows/ci.yml)
+
 ```
 CricketData API -> raw JSON -> Python transform + checks -> PostgreSQL
                       (orchestrated hourly by Airflow)
@@ -13,8 +15,41 @@ CricketData API -> raw JSON -> Python transform + checks -> PostgreSQL
 5. Turn on the `cricket_etl` DAG and trigger it.
 6. Query the data: `docker compose exec warehouse psql -U cricket`
 
+### Analytics query
+Run the bundled analysis queries against the PostgreSQL warehouse:
+
+```bash
+docker compose exec -T warehouse psql -U cricket < sql/analysis.sql
+```
+
+PostgreSQL is exposed on host port **5433** (container port `5432`).
+
 ## Test
 `pip install -r requirements.txt`, then `python -m pytest`
+
+## Project structure
+```text
+.
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── dags/
+│   └── cricket_etl.py
+├── data/
+│   └── raw/
+├── etl/
+│   ├── extract.py
+│   ├── transform.py
+│   └── load.py
+├── sql/
+│   ├── schema.sql
+│   └── analysis.sql
+├── tests/
+│   └── test_transform.py
+├── .env.example
+├── docker-compose.yml
+└── requirements.txt
+```
 
 ## Design choices
 - Raw responses are kept, so data can be reprocessed without calling the API.
